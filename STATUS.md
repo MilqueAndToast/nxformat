@@ -4,8 +4,7 @@
 
 The fork source incorporates upstream main at `5945353`, including the released
 1.0.4 codebase. Local NSP/XCI decryption, reviewed NUP mappings, DataPatch
-handling, and NXConvert queue tools remain available. The published Windows
-download is 1.0.3e. The next proper release will be 1.0.4a.
+handling, and NXConvert queue tools remain available in fork release 1.0.4a.
 
 Windows x64 validation passed 340 packer tests, 36 GUI tests, seven C-API tests,
 and the C++17 reader smoke test. The optimized build reports `nxconvert 1.0.4`.

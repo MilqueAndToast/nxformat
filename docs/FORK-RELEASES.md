@@ -24,11 +24,11 @@ previous release, and free of game names or abbreviations.
 
 ## Current release and next version
 
-- Latest published fork release: [`1.0.3e`](https://github.com/MilqueAndToast/nxformat/releases/tag/v1.0.3e).
+- Latest published fork release: [`1.0.4a`](https://github.com/MilqueAndToast/nxformat/releases/tag/v1.0.4a).
 - Upstream base for this merge: [`V1.0.4`](https://github.com/fab918/nxformat/releases/tag/V1.0.4)
   at `4be7cf0`, included in upstream main `5945353`.
-- Next proper fork release: `1.0.4a` (tag `v1.0.4a`). If a preview is
-  published first, its version is `1.0.4a-preview1`.
+- Next proper release on this upstream base: `1.0.4b` (tag `v1.0.4b`).
+  Its first preview would be `1.0.4b-preview1`.
 
 ## Historical name migration
 

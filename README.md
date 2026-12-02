@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/github/license/fab918/nxformat" height="20" align="top"></a>
   <a href="https://github.com/fab918/nxformat/actions/workflows/ci.yml"><img alt="Upstream CI" src="https://github.com/fab918/nxformat/actions/workflows/ci.yml/badge.svg?branch=main" height="20" align="top"></a>
-  <a href="https://github.com/MilqueAndToast/nxformat/releases/tag/v1.0.3e"><img alt="Local Decryption 1.0.3e" src="https://img.shields.io/badge/release-1.0.3e-blue" height="20" align="top"></a>
+  <a href="https://github.com/MilqueAndToast/nxformat/releases/tag/v1.0.4a"><img alt="Local Decryption 1.0.4a" src="https://img.shields.io/badge/release-1.0.4a-blue" height="20" align="top"></a>
 </p>
 
 NX is an archive format for decrypted Nintendo Switch and Switch 2 games.
@@ -25,10 +25,9 @@ Fork of [fab918/nxformat](https://github.com/fab918/nxformat). Credit to its aut
 
 ## Standalone app
 
-The latest published fork build is [Local Decryption 1.0.3e for Windows x64](https://github.com/MilqueAndToast/nxformat/releases/download/v1.0.3e/NXConvert-Local-Decryption-1.0.3e-Windows-x64.zip). The fork's [releases page](https://github.com/MilqueAndToast/nxformat/releases) also provides source packages.
+The latest published fork build is [Local Decryption 1.0.4a for Windows x64](https://github.com/MilqueAndToast/nxformat/releases/download/v1.0.4a/NXConvert-Local-Decryption-1.0.4a-Windows-x64.zip). The fork's [releases page](https://github.com/MilqueAndToast/nxformat/releases) also provides source packages.
 
-This source tree incorporates upstream NXConvert 1.0.4. The next fork release
-version is `1.0.4a`. Build from source with Rust 1.95 or newer:
+This release incorporates upstream NXConvert 1.0.4. Build from source with Rust 1.95 or newer:
 
 ```sh
 cargo build --release --locked --manifest-path app/Cargo.toml
