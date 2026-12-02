@@ -1,6 +1,8 @@
 //! Explicit complete-content import. Native NCA and extracted views feed the
 //! existing writer; facts never masquerade as authenticated/display metadata.
 mod convert;
+mod dump;
+pub use dump::{is_program_dump_component, plan_program_dump, ProgramDumpPlan};
 mod manifest;
 mod nup;
 mod secure;
@@ -31,7 +33,7 @@ pub use tree::{
     audit_executables, discover, inspect_tree, ExecutableAudit, SourceFile, TreeCandidate, TreeView,
 };
 
-/// Independent declaration sidecar written by full filesystem extraction.
+/// extracted.nximport, written by a full extraction.
 pub const EXTRACTION_MANIFEST: &str = "extracted.nximport";
 
 /// Read explicit associations without requiring a restoration recipe. The
@@ -54,7 +56,11 @@ pub struct ImportLimits {
     pub max_file_bytes: u64,
     pub max_total_bytes: u64,
     pub max_segment_bytes: u64,
+    /// Largest icon file read into memory.
     pub max_image_bytes: u64,
+    /// Highest end address of an NSO's memory image (segments plus BSS).
+    /// This only checks the header layout; nothing is allocated for it.
+    pub max_module_image_bytes: u64,
     pub max_executable_bytes: u64,
     pub max_inventory_bytes: u64,
     /// Re-read every source byte after writing and compare it with the
@@ -74,6 +80,8 @@ impl Default for ImportLimits {
             max_total_bytes: 4 << 40,
             max_segment_bytes: 256 * 1024 * 1024,
             max_image_bytes: 512 * 1024 * 1024,
+            // NSO header fields are 32-bit: a large BSS is legitimate.
+            max_module_image_bytes: u32::MAX as u64,
             max_executable_bytes: 4 * 1024 * 1024 * 1024,
             max_inventory_bytes: 64 * 1024 * 1024,
             compare_source_bytes: false,
@@ -113,6 +121,7 @@ impl ImportLimits {
             || self.max_total_bytes > i64::MAX as u64
             || self.max_segment_bytes > 1024 * 1024 * 1024
             || self.max_image_bytes > u32::MAX as u64
+            || self.max_module_image_bytes > u32::MAX as u64
             || self.max_executable_bytes > i64::MAX as u64
         {
             return Err(limit("unsupported import resource limits"));

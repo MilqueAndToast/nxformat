@@ -44,7 +44,7 @@ pub(super) fn generate_from_control(
     }
     let mut file = File::open(nup)?;
     let physical = file.metadata()?.len();
-    let selected = read_meta(&mut file, &toc.packages[launch], physical)?
+    let selected = read_meta(nup, &mut file, toc, &toc.packages[launch], physical, token)?
         .nacp
         .ok_or_else(missing)?;
     let index = id as u8;

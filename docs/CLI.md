@@ -1,6 +1,6 @@
 # NXConvert commands and integration
 
-Applies to **NXFormat / NXConvert 1.0.3**.
+Applies to the fork source based on **NXFormat / NXConvert 1.0.4**.
 
 NXConvert is a native application and command-line tool. Start `nxconvert`
 without arguments to open the window; use `nxconvert --help` for the current
@@ -10,25 +10,28 @@ and executable, and `ffi/` exposes the same commands through a C API.
 ## Common commands
 
 ```text
-nxconvert scan SOURCE|FOLDER...
-nxconvert pack SOURCE... OUTPUT.nx [--no-recipe [--omit-firmware]]
-nxconvert pack-tree PACKAGE OUTPUT.nx [--platform switch1|switch2]
-nxconvert pack-nup INPUT.nup OUTPUT.nx --platform switch1|switch2 [--nup-map FILE]
+nxconvert scan SOURCE|FOLDER... [--keys PROD_KEYS [--title-keys TITLE_KEYS]]
+nxconvert pack SOURCE... OUTPUT.nx [--keys PROD_KEYS [--title-keys TITLE_KEYS]] [--recipe | --no-recipe [--omit-firmware]]
+nxconvert pack-tree PACKAGE OUTPUT.nx [--platform switch1|switch2] [--ignore-restore]
+nxconvert pack-nup INPUT.nup OUTPUT.nx --platform switch1|switch2 [--skip-dlc] [--nup-map FILE]
 nxconvert map-nup INPUT.nup OUTPUT.nxnupmap --assume-complete
 nxconvert contents ARCHIVE.nx
-nxconvert add ARCHIVE.nx SOURCE... [--no-recipe [--omit-firmware]]
+nxconvert add ARCHIVE.nx SOURCE... [--keys PROD_KEYS [--title-keys TITLE_KEYS]] [--recipe | --no-recipe [--omit-firmware]]
 nxconvert add-tree ARCHIVE.nx PACKAGE [--platform switch1|switch2] [--update-version N]
 nxconvert remove ARCHIVE.nx SNAPSHOT_IDENTITY...
 nxconvert compact ARCHIVE.nx [--no-compress]
 nxconvert verify ARCHIVE.nx [PACKAGE RECEIPT]
 nxconvert check-nup INPUT.nup ARCHIVE.nx [--skip-dlc] [--nup-map FILE]
+nxconvert extract ARCHIVE.nx NEW_FOLDER [--no-restore | --require-restore]
+nxconvert extract-exefs ARCHIVE.nx SNAPSHOT_IDENTITY NEW_FOLDER
+nxconvert extract-ncas ARCHIVE.nx NEW_FOLDER
+nxconvert restore EXTRACTED_FOLDER OUTPUT.nx
 nxconvert set-metadata ARCHIVE.nx APPLICATION_ID [title=TEXT] [publisher=TEXT] [icon=FILE.jpg|png]
 nxconvert recipe ARCHIVE.nx SOURCE|RECIPE.nxrecipe...
 nxconvert rebuild ARCHIVE.nx FOLDER [RECIPE_ID...]
 nxconvert check-recipe ARCHIVE.nx
 ```
 
-`pack` and `add` accept supported already-decrypted DNSP/DXCI sources.
 `contents` lists snapshot identities for removal. `pack-tree` imports
 extracted directories; an explicit manifest can supply metadata the tree
 cannot establish. `add-tree` adds supported `updates/<version>/` and `dlc/`
@@ -37,22 +40,27 @@ may infer application relationships from package layout and write review files;
 use an explicit manifest when those assumptions do not apply. Run `--help` for
 the full manifest-based forms and options.
 
-`pack` and `add` keep a small reconstruction recipe inside the NX by default;
-`--no-recipe` skips it. The recipe is read while the conversion runs, and a
+`pack` and `add` keep a small reconstruction recipe inside the NX by default
+for already-decrypted sources. `--no-recipe` skips it. The recipe is read while
+the conversion runs, and a
 recipe that cannot be kept causes an error. A failed recipe leaves the destination
 of `pack` unchanged. With `add`, content groups already committed remain in the
 archive. Use `nxconvert recipe ARCHIVE.nx SOURCE...` to retry storing the recipes.
-Rebuilding requires the recipe and all referenced content; see [RECIPE.md](RECIPE.md).
+Rebuilding requires the recipe and all referenced content. [Upstream package recipe guide](https://github.com/fab918/nxformat/blob/4be7cf009dda244e388f26f465ecbbd0ee34bb84/docs/RECIPE.md).
 
 `verify` checks physical blocks, Media hashes and logical file hashes. With
 `PACKAGE RECEIPT`, it also compares extracted source bytes and provenance.
 `check-nup` compares imported NUP paths, NACP and file bytes against NX; it does
 not validate every NUP display-metadata TLV.
 
-This fork additionally supports explicit [multi-program NUP compatibility mappings](NUP-COMPATIBILITY.md).
-Without `--nup-map`, ordinary NUP v1 validation remains strict.
-Nonconforming sources print their detected violations and require
-`--allow-nonconforming-nup` for mapping generation or mapped conversion/checking.
+### Local decryption
+
+Supply `--keys PATH` to scan or convert supported encrypted NSP/XCI sources.
+NXConvert loads an adjacent `title.keys` automatically when present. Use
+`--title-keys PATH` to select another file. Native `pack` and `add` default to
+skipping rebuild recipes when keys are loaded. Enable one with `--recipe` to
+rebuild the decrypted package view. Keep the encrypted originals separately.
+[Key requirements and supported layouts](../LOCAL-DECRYPTION.md).
 
 ## Display title and artwork
 
@@ -129,14 +137,14 @@ For a subprocess using `--frontend`, closing stdin requests cancellation.
 In-process callers use their cancellation token instead; the command does
 not read stdin when a sink or cancellation token is supplied.
 
-See [the README](../README.md#developer-integration) for CMake, xmake and C
-examples, and [READER.md](READER.md) for the independent C++17 reader.
+See the upstream V1.0.4 references for [CMake, xmake and C examples](https://github.com/fab918/nxformat/blob/4be7cf009dda244e388f26f465ecbbd0ee34bb84/README.md#developer-integration)
+and the [independent C++17 reader](https://github.com/fab918/nxformat/blob/4be7cf009dda244e388f26f465ecbbd0ee34bb84/docs/READER.md).
 
 ## Source import contract
 
-Recognition uses validated source headers and internal fields. No import path
-loads keys, decrypts content or downloads game data. Encrypted, malformed,
-unsupported or ambiguous inputs are rejected.
+Recognition uses validated source headers and internal fields. The fork's local
+decryption path requires user-supplied keys for supported encrypted NSP/XCI.
+Malformed, unsupported or ambiguous inputs are rejected.
 
 | Source | Supported input |
 | --- | --- |
@@ -145,7 +153,8 @@ unsupported or ambiguous inputs are rejected.
 | Extracted tree | Complete `exefs/`, `romfs/` and optional `data/` views |
 | NUP v1 | RAW/Zstandard files, declared ExeFS/RomFS and optional `data/` |
 | Standalone DNCA | Inventory only; conversion requires enough package association evidence |
-| NSZ/XCZ or encrypted NSP/XCI | Unsupported |
+| Encrypted NSP/XCI | Supported Switch NCA3 layouts with local keys |
+| NSZ/XCZ and encrypted Switch 2 sources | Unsupported |
 
 Native conversion re-inspects sources before writing. Application, Program,
 version, content and dependency identities come from native records. A native
@@ -164,7 +173,26 @@ conflicting native units and ambiguous Program families are rejected.
 Native `InventoryMode::Strict` checks supported metadata-section hash trees; it
 does not authenticate Nintendo signatures or validate every native RomFS/BKTR
 execution path. NX `IntegrityPolicy::Strict` independently checks NX payloads and
-file digests. See [SECURITY.md](SECURITY.md) for Fast/Strict editing policies.
+file digests. [Upstream Fast and Strict editing policies](https://github.com/fab918/nxformat/blob/4be7cf009dda244e388f26f465ecbbd0ee34bb84/docs/SECURITY.md).
+
+## Extracted dumps with separate Programs
+
+Extracted dumps also support separate `program/0` through `program/15` trees:
+at the package root, under `base/`, under `updates/<version>/`, and under
+`dlc/<title>/<version>/` with an optional `base/` wrapper. A CNMT descriptor in
+the package's `meta/` or a sibling Program's `meta/` supplies the application,
+type and numeric version; conflicting names/metadata are rejected. Each
+executable Program must match its CNMT index and validated NPDM. The interface
+and `pack-tree` use the same associations, including explicit tree selections.
+
+Legacy and Ounce Programs remain separate, with their own control metadata.
+Ancillary `control/`, `logo/`, `legal/` and `meta/` trees are preserved below
+`data/`. DLC minimum application versions from CNMT become dependencies;
+an absent required version is rejected. Without a supplied base, extracted
+updates use the existing automatic-import contract: the selected trees must
+already contain complete materialized files. CNMT does not prove that property,
+and the importer cannot reconstruct missing base data from directory names.
+Use an explicit import manifest for layouts or associations outside this policy.
 
 ## NUP migration
 
@@ -177,8 +205,51 @@ NUP v1 has no authoritative platform field, so `--platform` is required. Base,
 update, standalone-update and non-executable DLC packages are supported. An update
 replaces the base ExeFS when supplied and shadows individual RomFS/data paths;
 other base files remain available. DLC uses its declared add-on title ID.
-Executable add-ons and unresolved or ambiguous package relationships are rejected.
-Future NUP versions require explicit support.
+Ordinary DLC is non-executable. Automatic import rejects unsupported or ambiguous
+package relationships. Future NUP versions require explicit support.
+
+Switch 2 Edition packages may combine a native Ounce Program with a legacy
+Program 0 whose NPDM retains its Switch 1 identity. Each NPDM is validated
+against its own structural profile and family; the upgrade DLC selects the
+primary Ounce Program. A lone Ounce base with its matching legacy upgrade DLC
+is supported too. Ordinary legacy DLC remains data-only: its add-on index does
+not require a corresponding executable Program. Only a matching, validated
+Program can make an add-on an upgrade candidate; ambiguous matches are rejected.
+Root `control`, `logo`, `legal` and `meta` directories are preserved under
+`data/` with their original directory names.
+
+A root `control.nacp` is retained as `data/control.nacp` and can supply native
+metadata. Conflicting NACP copies and destination collisions are rejected.
+For older shifted TLVs with an appended standard-numbered NACP, the root file's
+declared digest must match before the appended record is interpreted as NACP.
+Unsupported or invalid NACP title tables are not displayed as text; explicit
+NUP titles supply missing display metadata while the original NACP is preserved.
+
+If a producer zeroed a declared RomFS root's child count, the importer can
+recover an interior or trailing child-table gap only when it has one unambiguous
+RomFS owner and its entries have no other parent. Multiple missing directory
+counts are rejected instead of flattening nested paths. Bounds, names, cycles and file
+hashes are still checked; unexplained gaps and overlaps remain errors.
+
+Packages with an additional `program1` through `program15` directory, each
+containing its own `exefs/main.npdm`, are imported as separate auxiliary Programs.
+Their `exefs/`, `romfs/` and `data/` paths are scoped to that Program, rather
+than added to the primary Program's files. The Program IDs must be in the same
+native Program family and match their directory index.
+
+For a Switch 2 Edition of an existing Switch 1 game, an NX application ID may
+start with `01` while its upgraded Ounce Program starts with `04`. The importer
+recognizes this relationship only when a validated Switch 2 NPDM confirms the
+same lower application-ID bits. When the legacy base is supplied, it becomes
+an auxiliary Program, the Ounce update is the primary standalone-update
+Program, and its complete materialized view declares a `requires` dependency
+on the latest applicable legacy update, or on the base when there is no update.
+DLC remains attached to the legacy application ID. Without
+a base, an Ounce standalone update can use that legacy application ID only if
+an included upgrade-pack DLC has the exact matching add-on index. An unrelated
+update title ID or mismatched native Program ID is rejected. These relationships
+use existing NX Catalog Program and dependency records and do not change the
+on-disk version or reader.
 
 Before extraction, declared expansion is checked against import and temporary-disk
 limits. Runtime accounting covers decoded files, native metadata and copy fallback
@@ -198,6 +269,17 @@ For library callers, `convert_nup` applies both limits automatically.
 `stage.remaining_writer_options(&options)` to `convert_extracted` so staging and
 writer work share one budget. `stage_nup` without writer options uses
 `ImportLimits::max_total_bytes` as its staging bound.
+
+### Fork compatibility mappings
+
+Use `map-nup` to generate a mapping for supported complete multi-Program views,
+and pass `--nup-map FILE` to both `pack-nup` and `check-nup`. Ordinary NUP v1
+validation applies without a mapping. For `map-nup` or mapped conversion and
+checking, review any reported NUP v1 violations before passing
+`--allow-nonconforming-nup`. A separate `--allow-unresolved-nup-requirements`
+acknowledges preserved DLC minimum versions when authoritative executable
+metadata is missing. Acknowledgment leaves runtime compatibility unverified.
+[Compatibility mapping usage and limits](NUP-COMPATIBILITY.md).
 
 ## Extracted-tree declarations
 
@@ -240,6 +322,8 @@ dependency TAB key TAB required-base|requires TAB target-key
 compose TAB key TAB replace-delete-v1 TAB base-key TAB base-identity-hex64
 remove TAB key TAB exact-path
 exclude TAB key TAB exact-path
+program-view TAB key TAB programN
+data-view TAB key TAB control|logo|legal|meta
 build TAB key TAB expected-build-id-hex64
 content TAB key TAB content-id-hex32
 addon TAB key TAB addon-title-id-hex16
@@ -247,6 +331,20 @@ title|publisher|display-version TAB key TAB declared-text
 nacp TAB key TAB relative-control.nacp
 icon TAB key TAB native-language-name TAB relative-icon-path
 ```
+
+Use `program-view` on a primary executable snapshot to declare a child
+`program1` through `program15` directory. An additional `snapshot` record must
+declare that exact child root as an auxiliary Program of the same application
+and version, with its own Program ID and NPDM. For example, a source rooted at
+`base` may have both `base/exefs/main.npdm` (primary) and
+`base/program1/exefs/main.npdm` (auxiliary). `program-view` prevents the primary
+snapshot from absorbing or duplicating the child Program's files. These are
+import declarations that use the existing NX wire format and reader.
+
+`data-view` explicitly maps one ancillary directory from the selected source
+root to `data/<name>` in that snapshot. Its files remain part of the imported
+content and source verification; missing directories and destination collisions
+are rejected. This declaration uses the existing NX wire format and reader API.
 
 DLC needs a source content ID or a declared add-on title ID. Executable or partial
 DLC is unsupported. Declared text remains provenance; native display metadata is
@@ -336,7 +434,11 @@ snapshot. NXConvert shows the same distinction before extraction.
   ExeFS and RomFS; DLC Data NCAs export RomFS. IVFC integrity is checked across
   the complete virtual section before exporting its RomFS files. BKTR relocations
   combine update and base section bytes using the exact `RequiredBase` snapshot
-  identity and Program association; no version is guessed.
+  identity and Program association. When a matching update supplies the
+  executable for a supported incomplete native base, extraction preserves the base
+  NCAs and exports the update's verified ExeFS and RomFS.
+- `nxconvert extract-exefs ARCHIVE.nx SNAPSHOT_IDENTITY NEW_FOLDER` exports the
+  selected snapshot's ExeFS.
 - `nxconvert extract-ncas ARCHIVE.nx NEW_FOLDER` exports the stored NCA files byte
   for byte, with NX file SHA-256 verification. It needs no rebuild recipe and
   reports any skipped materialized trees. A native update's complete stored NCA
@@ -375,8 +477,8 @@ An unchanged extraction restores the NX byte for byte, retaining NCA/BKTR storag
 and all embedded original-package recipes. After editing, the same paths are
 repacked as materialized views with the saved application/Program/version
 associations; the original DNSP byte-exact reconstruction is no longer promised
-and stale package recipes are not embedded. See [RESTORATION.md](RESTORATION.md)
-for the format, limits and tested roundtrips.
+and stale package recipes are not embedded.
+[Upstream restoration format and limits](https://github.com/fab918/nxformat/blob/4be7cf009dda244e388f26f465ecbbd0ee34bb84/docs/RESTORATION.md).
 
 `extract ... --no-restore` skips the optional restoration recipe. The desktop
 application exposes the same choice. Failure to create a recipe warns and keeps
@@ -384,12 +486,15 @@ the already extracted files; failure while extracting the files still removes
 incomplete output. ExeFS-only Program NCAs are exported with an explicit missing
 RomFS notice, and data-only updates use their exact inherited Program dependency.
 
-`extract ... --portable-restore` keeps original compressed block bytes, making
-exact restoration independent of the Zstd encoder version. Both recipe modes
-warn that additional disk use may approach the source NX size. The flags
-`--portable-restore` and `--no-restore` are mutually exclusive. Modified repacks
-preserve original NACP, localized artwork and titles, execution metadata and
-source resources in addition to the declared game-file paths.
+Compact reconstruction is the only recipe creation mode. It references extracted
+file ranges and retains metadata or original blocks only when needed for exact
+replay. Recipe size depends on the archive, and exact recompression requires a
+compatible Zstd encoder. Restoring existing portable recipes remains supported.
+Recipes with derived native LZ4 instructions use `NXRSTR03` and require 1.0.4
+or later. `NXRSTR02` recipes remain readable.
+
+Modified repacks preserve original NACP, localized artwork and titles, execution
+metadata and source resources in addition to the declared game-file paths.
 Edited restoration uses a compact metadata/resource store instead of a temporary
 NX the size of the original. `--temp-mib` covers that store and writer staging;
 `metadata_staged_bytes` in the completion log reports the store's actual size.
@@ -410,12 +515,13 @@ NX the size of the original. `--temp-mib` covers that store and writer staging;
 
 ### Independent import declarations from extraction
 
-Full filesystem extraction also writes `extracted.nximport`, using the existing
+Full filesystem extraction attempts to write `extracted.nximport` using the
 `NXIMPORT 1` text grammar. It records explicit platforms, application/Program
 associations, roots, snapshot kinds, versions and dependencies, including paths
 such as `base-<program id>` and platform/application-prefixed collections.
-This file is generated with `--no-restore` too, and remains available if optional
-restoration-recipe creation fails. Raw NCA export does not create this tree manifest.
+Manifest generation also runs with `--no-restore`. A manifest write failure is
+reported separately and the extracted files are kept. Raw NCA export skips
+the tree manifest.
 
 When no recipe is present, `pack-tree FOLDER NEW.nx` automatically uses this
 manifest. With a bad or deliberately unused recipe, use

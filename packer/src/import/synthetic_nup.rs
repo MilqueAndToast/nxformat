@@ -20,6 +20,8 @@ pub struct Pkg {
     pub exefs: Option<Vec<Node>>,
     pub romfs: Option<Vec<Node>>,
     pub data: Option<Vec<Node>>,
+    /// Additional top-level entries, including program1/exefs or control.nacp.
+    pub extras: Vec<Node>,
     pub meta: Vec<(u16, Vec<u8>)>,
 }
 
@@ -108,14 +110,16 @@ pub fn build_with_extras(packages: &[Pkg], zstd: bool, extras: &[(usize, Vec<Nod
             ro = add(&mut flat, "romfs", r);
             kids.push(ro);
         }
-        for (_, nodes) in extras.iter().filter(|(i, _)| *i == index) {
-            for node in nodes {
-                match node {
-                    Node::Dir(name, children) => kids.push(add(&mut flat, name, children)),
-                    Node::File(name, data) => {
-                        flat.files.push((name.to_string(), data.clone()));
-                        kids.push(FILE_FLAG | (flat.files.len() as u32 - 1));
-                    }
+        let extra_nodes = extras
+            .iter()
+            .filter(|(package_index, _)| *package_index == index)
+            .flat_map(|(_, nodes)| nodes);
+        for node in p.extras.iter().chain(extra_nodes) {
+            match node {
+                Node::Dir(name, children) => kids.push(add(&mut flat, name, children)),
+                Node::File(name, data) => {
+                    flat.files.push((name.to_string(), data.clone()));
+                    kids.push(FILE_FLAG | (flat.files.len() as u32 - 1));
                 }
             }
         }
@@ -240,6 +244,7 @@ pub fn base(app: u64) -> Pkg {
         kind: 0,
         flags: 0,
         data: None,
+        extras: Vec::new(),
         exefs: Some(exefs(0x41, app)),
         romfs: Some(vec![
             Node::File("common.bin", b"base common data".to_vec()),
@@ -263,6 +268,7 @@ pub fn update(app: u64, version: u32, flags: u8) -> Pkg {
         kind: 1,
         flags,
         data: None,
+        extras: Vec::new(),
         exefs: Some(exefs(0x42, app)),
         romfs: Some(vec![
             Node::File("shadowed.bin", b"update version".to_vec()),
@@ -279,6 +285,7 @@ pub fn addon(app: u64) -> Pkg {
         kind: 2,
         flags: 0,
         data: None,
+        extras: Vec::new(),
         exefs: None,
         romfs: Some(vec![Node::File("dlc.bin", b"dlc".to_vec())]),
         meta: Vec::new(),

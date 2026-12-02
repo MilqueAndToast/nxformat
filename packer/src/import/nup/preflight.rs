@@ -17,6 +17,34 @@ pub fn inspect_nup_spec(
 ) -> Result<NupPreflight, WriterError> {
     limits.validate()?;
     let (toc, _) = read_toc(&mut File::open(path)?, limits)?;
+    Ok(inspect_nup_toc(path, &toc, limits, token)?.0)
+}
+
+/// Automatic NUP import has no way to express a DataPatch target or an
+/// unresolved minimum DLC version. Keep those in the reviewed mapping path.
+pub(super) fn validate_automatic_addons(
+    path: &Path,
+    toc: &Toc,
+    limits: &ImportLimits,
+    token: &crate::CancellationToken,
+) -> Result<(), WriterError> {
+    if toc.packages.iter().any(|p| p.kind == 2) {
+        let (report, has_data_patch) = inspect_nup_toc(path, toc, limits, token)?;
+        if has_data_patch || !report.unresolved_requirements.is_empty() {
+            return Err(unsupported(
+                "NUP add-on metadata requires an explicit compatibility mapping: review its DataPatch or unresolved application-version requirements",
+            ));
+        }
+    }
+    Ok(())
+}
+
+fn inspect_nup_toc(
+    path: &Path,
+    toc: &Toc,
+    limits: &ImportLimits,
+    token: &crate::CancellationToken,
+) -> Result<(NupPreflight, bool), WriterError> {
     if toc.packages.len() > limits.max_snapshots {
         return Err(limit("NUP snapshot budget"));
     }
@@ -83,7 +111,10 @@ pub fn inspect_nup_spec(
             }
         }
     }
-    Ok(NupPreflight {
+    let has_data_patch = metas
+        .iter()
+        .any(|m| m.meta_type == crate::native::ContentMetaType::DataPatch);
+    let report = NupPreflight {
         toc_sha256: toc.digest,
         violations,
         unresolved_requirements: metas.iter().filter(|m| {
@@ -91,5 +122,6 @@ pub fn inspect_nup_spec(
                 && m.required_application_version.unwrap_or(0) > 0
                 && !metas.iter().any(|p| p.application_id == m.application_id && matches!(p.meta_type, crate::native::ContentMetaType::Application | crate::native::ContentMetaType::Patch))
         }).map(|m| format!("DLC {:016x} requires application {:016x} version {} or newer. No authoritative executable CNMT version is available; the stored package version is preserved, and this requirement remains UNRESOLVED. Conversion does not establish runtime compatibility.",m.title_id,m.application_id,m.required_application_version.unwrap())).collect(),
-    })
+    };
+    Ok((report, has_data_patch))
 }

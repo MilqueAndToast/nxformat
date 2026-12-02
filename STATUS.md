@@ -1,5 +1,19 @@
 # NXConvert local decryption fork
 
+## Upstream sync — 2026-12-02
+
+The fork source incorporates upstream main at `5945353`, including the released
+1.0.4 codebase. Local NSP/XCI decryption, reviewed NUP mappings, DataPatch
+handling, and NXConvert queue tools remain available. The published Windows
+download is 1.0.3e. The next proper release will be 1.0.4a.
+
+Windows x64 validation passed 340 packer tests, 36 GUI tests, seven C-API tests,
+and the C++17 reader smoke test. The optimized build reports `nxconvert 1.0.4`.
+A real encrypted base, update and DLC converted with full source comparison.
+The NX passed strict verification and restored byte-identically from extracted
+files. All three original input hashes matched before and after. Gameplay and
+native desktop interaction were outside this validation run.
+
 ## GUI queue update — 2026-11-15
 
 Implemented automatic session NUP mappings and batch generation with per-file

@@ -282,7 +282,7 @@ fn validate_generated(
             &toc,
             &mapping.trees[j],
             declaration,
-            read_meta(&mut source, package, physical)?,
+            read_meta(nup, &mut source, &toc, package, physical, token)?,
             limits,
             token,
         )?;

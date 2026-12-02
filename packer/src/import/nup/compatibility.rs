@@ -693,7 +693,14 @@ pub fn inspect_nup_with_mapping(
             &toc,
             &map.trees[j],
             s,
-            read_meta(&mut file, &toc.packages[map.indices[j]], size)?,
+            read_meta(
+                path,
+                &mut file,
+                &toc,
+                &toc.packages[map.indices[j]],
+                size,
+                token,
+            )?,
             limits,
             token,
         )?;

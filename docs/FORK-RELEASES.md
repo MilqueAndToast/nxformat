@@ -6,8 +6,8 @@ Git tags use a `v` prefix, for example `v1.0.3e`.
 
 Increment the letter only after a proper public release on that upstream base.
 Previews use the upcoming proper release's letter plus `-previewN`, starting
-at 1: `1.0.3f-preview1`, `1.0.3f-preview2`, then `1.0.3f`.
-After that proper release, the next preview is `1.0.3g-preview1`.
+at 1: `1.0.4a-preview1`, `1.0.4a-preview2`, then `1.0.4a`.
+After that proper release, the next preview is `1.0.4b-preview1`.
 The preview counter resets after each proper release. Previews do not consume
 letters. A proper release can also be published without preceding previews.
 After merging a newer upstream release, use its version and restart at `a`.
@@ -21,6 +21,14 @@ checksum entries, README badge and download links. Publish normal releases as
 proper releases, with the newest qualified release marked Latest. Keep notes
 brief, understandable to nontechnical readers, limited to changes since the
 previous release, and free of game names or abbreviations.
+
+## Current release and next version
+
+- Latest published fork release: [`1.0.3e`](https://github.com/MilqueAndToast/nxformat/releases/tag/v1.0.3e).
+- Upstream base for this merge: [`V1.0.4`](https://github.com/fab918/nxformat/releases/tag/V1.0.4)
+  at `4be7cf0`, included in upstream main `5945353`.
+- Next proper fork release: `1.0.4a` (tag `v1.0.4a`). If a preview is
+  published first, its version is `1.0.4a-preview1`.
 
 ## Historical name migration
 
@@ -37,4 +45,3 @@ previous release, and free of game names or abbreviations.
 The migration preserves release commits and ZIP bytes. Archived source and
 bundled documents can therefore retain historical names. Legacy Git tags remain
 as source-history aliases; use canonical release links for downloads.
-The next release on upstream 1.0.3 is `1.0.3f`.

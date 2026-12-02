@@ -377,8 +377,7 @@ fn nca(content_type: u8, program_id: u64, sections: Vec<Section>, encrypted: boo
     let size = out.len() as u64;
     put_u64(&mut out, 0x208, size);
     put_u64(&mut out, 0x210, program_id);
-    // Native-loader fixtures need the u32 SDK add-on version as well as the
-    // separate key-generation byte. Inventory fixtures previously omitted it.
+    // SDK add-on version (u32).
     put_u32(&mut out, 0x21C, 0x000B_0000);
     out[0x220] = 0x0B;
     out
@@ -576,6 +575,16 @@ pub fn sparse_executable(entries: &mut [(String, Vec<u8>)], marked: bool) {
     }
     let digest = sha256(&program[0x400..0x600]);
     program[0x280..0x2A0].copy_from_slice(&digest);
+}
+
+/// Rehash an edited synthetic FS header so negative tests can distinguish
+/// invalid storage descriptors from a header-authentication failure.
+pub fn rehash_section_header(nca: &mut [u8], section: usize) {
+    assert!(section < 4);
+    let start = 0x400 + section * 0x200;
+    let digest = sha256(&nca[start..start + 0x200]);
+    let at = 0x280 + section * 32;
+    nca[at..at + 32].copy_from_slice(&digest);
 }
 
 pub fn dnsp(entries: &[(String, Vec<u8>)]) -> Vec<u8> {
